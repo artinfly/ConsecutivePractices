@@ -3,7 +3,6 @@ package com.example.consecutivepractices.ui.navigation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -17,6 +16,8 @@ import com.example.consecutivepractices.ui.favorites.FavoritesScreen
 import com.example.consecutivepractices.ui.films.FilmDetailScreen
 import com.example.consecutivepractices.ui.films.FilmsListScreen
 import com.example.consecutivepractices.ui.films.FilmsViewModel
+import com.example.consecutivepractices.ui.profile.EditProfileScreen
+import com.example.consecutivepractices.ui.profile.ProfileScreen
 import com.example.consecutivepractices.ui.settings.SettingsScreen
 import org.koin.androidx.compose.koinViewModel
 
@@ -28,6 +29,7 @@ fun AppNavigation() {
     val bottomNavItems = listOf(
         BottomNavItem.Films,
         BottomNavItem.Favorites,
+        BottomNavItem.Profile,
         BottomNavItem.Settings
     )
 
@@ -35,9 +37,12 @@ fun AppNavigation() {
         bottomBar = {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination
-            val showBottomBar = currentDestination?.route?.startsWith("film_detail") == false
 
-            if (showBottomBar) {
+            // Скрываем нижнюю навигацию на экранах деталей и редактирования
+            val hideBottomBar = currentDestination?.route?.startsWith("film_detail") == true
+                    || currentDestination?.route == "edit_profile"
+
+            if (!hideBottomBar) {
                 NavigationBar {
                     bottomNavItems.forEach { item ->
                         val showBadge by filmsViewModel.showBadge.collectAsState()
@@ -98,6 +103,18 @@ fun AppNavigation() {
 
             composable(BottomNavItem.Favorites.route) {
                 FavoritesScreen()
+            }
+
+            composable(BottomNavItem.Profile.route) {
+                ProfileScreen(
+                    onEditClick = { navController.navigate("edit_profile") }
+                )
+            }
+
+            composable("edit_profile") {
+                EditProfileScreen(
+                    onBack = { navController.popBackStack() }
+                )
             }
 
             composable(BottomNavItem.Settings.route) {
