@@ -17,12 +17,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.consecutivepractices.domain.model.FilmShort
+import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilmsListScreen(
     onFilmClick: (String) -> Unit,
-    viewModel: FilmsViewModel = viewModel()
+    viewModel: FilmsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.filmsState.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()

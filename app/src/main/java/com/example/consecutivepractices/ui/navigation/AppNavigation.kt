@@ -1,11 +1,10 @@
 package com.example.consecutivepractices.ui.navigation
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -14,21 +13,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.consecutivepractices.ui.favorites.FavoritesScreen
 import com.example.consecutivepractices.ui.films.FilmDetailScreen
 import com.example.consecutivepractices.ui.films.FilmsListScreen
 import com.example.consecutivepractices.ui.films.FilmsViewModel
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
+import com.example.consecutivepractices.ui.settings.SettingsScreen
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    val filmsViewModel: FilmsViewModel = viewModel()
+    val filmsViewModel: FilmsViewModel = koinViewModel()
 
     val bottomNavItems = listOf(
         BottomNavItem.Films,
-        BottomNavItem.Profile,
+        BottomNavItem.Favorites,
         BottomNavItem.Settings
     )
 
@@ -36,15 +35,22 @@ fun AppNavigation() {
         bottomBar = {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination
-
-            // Скрываем нижнюю навигацию на экране деталей
             val showBottomBar = currentDestination?.route?.startsWith("film_detail") == false
 
             if (showBottomBar) {
                 NavigationBar {
                     bottomNavItems.forEach { item ->
+                        val showBadge by filmsViewModel.showBadge.collectAsState()
                         NavigationBarItem(
-                            icon = { Icon(item.icon, contentDescription = item.label) },
+                            icon = {
+                                if (item is BottomNavItem.Settings && showBadge) {
+                                    BadgedBox(badge = { Badge() }) {
+                                        Icon(item.icon, contentDescription = item.label)
+                                    }
+                                } else {
+                                    Icon(item.icon, contentDescription = item.label)
+                                }
+                            },
                             label = { Text(item.label) },
                             selected = currentDestination?.hierarchy?.any {
                                 it.route == item.route
@@ -67,9 +73,8 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = BottomNavItem.Films.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
         ) {
-            // Вкладка Фильмы
             composable(BottomNavItem.Films.route) {
                 FilmsListScreen(
                     onFilmClick = { imdbId ->
@@ -79,7 +84,6 @@ fun AppNavigation() {
                 )
             }
 
-            // Экран деталей
             composable(
                 route = Screen.FilmDetail.route,
                 arguments = listOf(navArgument("imdbId") { type = NavType.StringType })
@@ -92,23 +96,23 @@ fun AppNavigation() {
                 )
             }
 
-            // Заглушки для других вкладок
-            composable(BottomNavItem.Profile.route) {
-                PlaceholderScreen("Профиль")
+            composable(BottomNavItem.Favorites.route) {
+                FavoritesScreen()
             }
+
             composable(BottomNavItem.Settings.route) {
-                PlaceholderScreen("Настройки")
+                SettingsScreen(
+                    onApply = { query ->
+                        filmsViewModel.searchFilms(query)
+                        filmsViewModel.updateBadge()
+                        navController.navigate(BottomNavItem.Films.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = false
+                            }
+                        }
+                    }
+                )
             }
         }
-    }
-}
-
-@Composable
-fun PlaceholderScreen(title: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
     }
 }

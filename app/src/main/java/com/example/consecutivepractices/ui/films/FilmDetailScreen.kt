@@ -17,13 +17,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.collectAsState
+import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilmDetailScreen(
     imdbId: String,
     onBack: () -> Unit,
-    viewModel: FilmsViewModel = viewModel()
+    viewModel: FilmsViewModel = koinViewModel()
 ) {
     LaunchedEffect(imdbId) {
         viewModel.loadFilmDetail(imdbId)
@@ -71,6 +74,8 @@ fun FilmDetailScreen(
             }
             is FilmDetailUiState.Success -> {
                 val film = state.film
+                val isFavorite by viewModel.isFavorite(film.imdbId).collectAsState(initial = false)
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -118,6 +123,23 @@ fun FilmDetailScreen(
                             )
                         }
 
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Кнопка избранного
+                        Button(
+                            onClick = {
+                                if (isFavorite) viewModel.removeFromFavorites(film.imdbId)
+                                else viewModel.addToFavorites(film)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = if (isFavorite)
+                                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                            else
+                                ButtonDefaults.buttonColors()
+                        ) {
+                            Text(if (isFavorite) "Удалить из избранного" else "Добавить в избранное")
+                        }
+
                         Spacer(modifier = Modifier.height(16.dp))
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
@@ -148,6 +170,7 @@ fun FilmDetailScreen(
         }
     }
 }
+
 @Composable
 fun DetailRow(label: String, value: String) {
     Row(

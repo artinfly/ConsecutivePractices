@@ -1,8 +1,8 @@
 package com.example.consecutivepractices.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -12,12 +12,11 @@ sealed class BottomNavItem(
     val icon: ImageVector
 ) {
     object Films : BottomNavItem("films", "Фильмы", Icons.Default.List)
-    object Profile : BottomNavItem("profile", "Профиль", Icons.Default.Person)
+    object Favorites : BottomNavItem("favorites", "Избранное", Icons.Default.Favorite)
     object Settings : BottomNavItem("settings", "Настройки", Icons.Default.Settings)
 }
 
 sealed class Screen(val route: String) {
-    object FilmsList : Screen("films_list")
     object FilmDetail : Screen("film_detail/{imdbId}") {
         fun createRoute(imdbId: String) = "film_detail/$imdbId"
     }
