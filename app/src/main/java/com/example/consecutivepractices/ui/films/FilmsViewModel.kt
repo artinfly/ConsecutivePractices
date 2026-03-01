@@ -1,33 +1,70 @@
 package com.example.consecutivepractices.ui.films
 
 import androidx.lifecycle.ViewModel
-import com.example.consecutivepractices.data.model.Film
+import androidx.lifecycle.viewModelScope
+import com.example.consecutivepractices.data.api.NetworkModule
+import com.example.consecutivepractices.data.repository.FilmRepositoryImpl
+import com.example.consecutivepractices.domain.model.Film
+import com.example.consecutivepractices.domain.model.FilmShort
+import com.example.consecutivepractices.domain.usecase.GetFilmByIdUseCase
+import com.example.consecutivepractices.domain.usecase.SearchFilmsUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+sealed class FilmsUiState {
+    object Loading : FilmsUiState()
+    data class Success(val films: List<FilmShort>) : FilmsUiState()
+    data class Error(val message: String) : FilmsUiState()
+}
+
+sealed class FilmDetailUiState {
+    object Loading : FilmDetailUiState()
+    data class Success(val film: Film) : FilmDetailUiState()
+    data class Error(val message: String) : FilmDetailUiState()
+}
 
 class FilmsViewModel : ViewModel() {
 
-    private val _films = MutableStateFlow(mockFilms)
-    val films: StateFlow<List<Film>> = _films
+    private val repository = FilmRepositoryImpl(NetworkModule.api)
+    private val searchFilmsUseCase = SearchFilmsUseCase(repository)
+    private val getFilmByIdUseCase = GetFilmByIdUseCase(repository)
 
-    fun getFilmById(id: Int): Film? = _films.value.find { it.id == id }
+    private val _filmsState = MutableStateFlow<FilmsUiState>(FilmsUiState.Loading)
+    val filmsState: StateFlow<FilmsUiState> = _filmsState
+
+    private val _filmDetailState = MutableStateFlow<FilmDetailUiState>(FilmDetailUiState.Loading)
+    val filmDetailState: StateFlow<FilmDetailUiState> = _filmDetailState
+
+    private val _searchQuery = MutableStateFlow("Batman")
+    val searchQuery: StateFlow<String> = _searchQuery
+
+    init {
+        searchFilms("Batman")
+    }
+
+    fun searchFilms(query: String) {
+        _searchQuery.value = query
+        _filmsState.value = FilmsUiState.Loading
+        viewModelScope.launch {
+            try {
+                val films = searchFilmsUseCase(query)
+                _filmsState.value = FilmsUiState.Success(films)
+            } catch (e: Exception) {
+                _filmsState.value = FilmsUiState.Error(e.message ?: "Неизвестная ошибка")
+            }
+        }
+    }
+
+    fun loadFilmDetail(imdbId: String) {
+        _filmDetailState.value = FilmDetailUiState.Loading
+        viewModelScope.launch {
+            try {
+                val film = getFilmByIdUseCase(imdbId)
+                _filmDetailState.value = FilmDetailUiState.Success(film)
+            } catch (e: Exception) {
+                _filmDetailState.value = FilmDetailUiState.Error(e.message ?: "Неизвестная ошибка")
+            }
+        }
+    }
 }
-
-val mockFilms = listOf(
-    Film(1, "Начало", 2010, "Sci-Fi / Триллер", 8.8f, "Кристофер Нолан",
-        "Кobb — вор, специализирующийся на извлечении информации из снов. Ему предлагают невозможное — внедрить идею в сознание человека."),
-    Film(2, "Интерстеллар", 2014, "Sci-Fi / Драма", 8.6f, "Кристофер Нолан",
-        "Команда путешественников отправляется сквозь червоточину в поисках новой планеты для человечества."),
-    Film(3, "Зелёная миля", 1999, "Драма / Фэнтези", 9.1f, "Фрэнк Дарабонт",
-        "Надзиратель тюрьмы знакомится с осуждённым, обладающим необъяснимым даром исцеления."),
-    Film(4, "Бойцовский клуб", 1999, "Триллер / Драма", 8.6f, "Дэвид Финчер",
-        "Клерк, страдающий бессонницей, знакомится с загадочным торговцем мылом и вместе они создают подпольный бойцовский клуб."),
-    Film(5, "Список Шиндлера", 1993, "Историческая драма", 8.9f, "Стивен Спилберг",
-        "История немецкого промышленника, который спас более тысячи польских евреев во время Холокоста."),
-    Film(6, "Матрица", 1999, "Sci-Fi / Экшн", 8.7f, "Вачовски",
-        "Компьютерный хакер узнаёт, что его реальность — симуляция, и присоединяется к борьбе против машин."),
-    Film(7, "Побег из Шоушенка", 1994, "Драма", 9.3f, "Фрэнк Дарабонт",
-        "Несправедливо осуждённый банкир строит планы побега из суровой тюрьмы Шоушенк."),
-    Film(8, "Форрест Гамп", 1994, "Драма / Комедия", 8.8f, "Роберт Земекис",
-        "История простодушного человека из Алабамы, который невольно оказывается в центре ключевых событий американской истории."),
-)

@@ -72,8 +72,8 @@ fun AppNavigation() {
             // Вкладка Фильмы
             composable(BottomNavItem.Films.route) {
                 FilmsListScreen(
-                    onFilmClick = { filmId ->
-                        navController.navigate(Screen.FilmDetail.createRoute(filmId))
+                    onFilmClick = { imdbId ->
+                        navController.navigate(Screen.FilmDetail.createRoute(imdbId))
                     },
                     viewModel = filmsViewModel
                 )
@@ -82,11 +82,11 @@ fun AppNavigation() {
             // Экран деталей
             composable(
                 route = Screen.FilmDetail.route,
-                arguments = listOf(navArgument("filmId") { type = NavType.IntType })
+                arguments = listOf(navArgument("imdbId") { type = NavType.StringType })
             ) { backStackEntry ->
-                val filmId = backStackEntry.arguments?.getInt("filmId") ?: return@composable
+                val imdbId = backStackEntry.arguments?.getString("imdbId") ?: return@composable
                 FilmDetailScreen(
-                    filmId = filmId,
+                    imdbId = imdbId,
                     onBack = { navController.popBackStack() },
                     viewModel = filmsViewModel
                 )

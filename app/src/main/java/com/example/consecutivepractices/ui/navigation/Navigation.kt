@@ -18,7 +18,7 @@ sealed class BottomNavItem(
 
 sealed class Screen(val route: String) {
     object FilmsList : Screen("films_list")
-    object FilmDetail : Screen("film_detail/{filmId}") {
-        fun createRoute(filmId: Int) = "film_detail/$filmId"
+    object FilmDetail : Screen("film_detail/{imdbId}") {
+        fun createRoute(imdbId: String) = "film_detail/$imdbId"
     }
 }
