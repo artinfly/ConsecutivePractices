@@ -1,6 +1,7 @@
 package com.example.consecutivepractices.ui.profile
 
 import android.Manifest
+import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -15,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,8 +29,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.example.consecutivepractices.data.preferences.UserProfile
+import com.example.consecutivepractices.notifications.NotificationScheduler
 import org.koin.androidx.compose.koinViewModel
 import java.io.File
+import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +47,8 @@ fun EditProfileScreen(
     var position by remember(profile.position) { mutableStateOf(profile.position) }
     var resumeUrl by remember(profile.resumeUrl) { mutableStateOf(profile.resumeUrl) }
     var avatarUri by remember(profile.avatarUri) { mutableStateOf(profile.avatarUri) }
+    var pairTime by remember(profile.pairTime) { mutableStateOf(profile.pairTime) }
+    var pairTimeError by remember { mutableStateOf(false) }
 
     var showImageSourceDialog by remember { mutableStateOf(false) }
     var cameraImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -55,20 +61,12 @@ fun EditProfileScreen(
 
     val storagePermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (!granted) {
-            permissionDenied = true
-        }
-    }
+    ) { granted -> if (!granted) permissionDenied = true }
 
-    // Выходим если отказали в разрешении
     LaunchedEffect(permissionDenied) {
-        if (permissionDenied) {
-            onBack()
-        }
+        if (permissionDenied) onBack()
     }
 
-    // Запрашиваем разрешение при открытии
     LaunchedEffect(Unit) {
         if (ContextCompat.checkSelfPermission(context, storagePermission)
             != PackageManager.PERMISSION_GRANTED
@@ -77,19 +75,29 @@ fun EditProfileScreen(
         }
     }
 
+    // Запрос разрешения на уведомления (Android 13+)
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* просто запросили */ }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let { avatarUri = it.toString() }
-    }
+    ) { uri -> uri?.let { avatarUri = it.toString() } }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
-    ) { success ->
-        if (success) {
-            cameraImageUri?.let { avatarUri = it.toString() }
-        }
-    }
+    ) { success -> if (success) cameraImageUri?.let { avatarUri = it.toString() } }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -97,13 +105,29 @@ fun EditProfileScreen(
         if (granted) {
             val photoFile = File.createTempFile("avatar_", ".jpg", context.cacheDir)
             val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                photoFile
+                context, "${context.packageName}.provider", photoFile
             )
             cameraImageUri = uri
             cameraLauncher.launch(uri)
         }
+    }
+
+    // TimePicker диалог
+    val calendar = Calendar.getInstance()
+    val timePickerDialog = TimePickerDialog(
+        context,
+        { _, hour, minute ->
+            pairTime = String.format("%02d:%02d", hour, minute)
+            pairTimeError = false
+        },
+        calendar.get(Calendar.HOUR_OF_DAY),
+        calendar.get(Calendar.MINUTE),
+        true
+    )
+
+    // Валидация времени
+    fun isValidTime(time: String): Boolean {
+        return time.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))
     }
 
     if (showImageSourceDialog) {
@@ -116,11 +140,8 @@ fun EditProfileScreen(
                     showImageSourceDialog = false
                     if (ContextCompat.checkSelfPermission(context, storagePermission)
                         == PackageManager.PERMISSION_GRANTED
-                    ) {
-                        galleryLauncher.launch("image/*")
-                    } else {
-                        storagePermissionLauncher.launch(storagePermission)
-                    }
+                    ) galleryLauncher.launch("image/*")
+                    else storagePermissionLauncher.launch(storagePermission)
                 }) { Text("Галерея") }
             },
             dismissButton = {
@@ -131,15 +152,11 @@ fun EditProfileScreen(
                     ) {
                         val photoFile = File.createTempFile("avatar_", ".jpg", context.cacheDir)
                         val uri = FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.provider",
-                            photoFile
+                            context, "${context.packageName}.provider", photoFile
                         )
                         cameraImageUri = uri
                         cameraLauncher.launch(uri)
-                    } else {
-                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                    }
+                    } else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                 }) { Text("Камера") }
             }
         )
@@ -179,7 +196,7 @@ fun EditProfileScreen(
                         model = Uri.parse(avatarUri),
                         contentDescription = "Аватар",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                 } else {
                     Icon(
@@ -221,20 +238,62 @@ fun EditProfileScreen(
                 singleLine = true
             )
 
+            // Поле времени пары
+            OutlinedTextField(
+                value = pairTime,
+                onValueChange = {
+                    pairTime = it
+                    pairTimeError = it.isNotEmpty() && !isValidTime(it)
+                },
+                label = { Text("Время любимой пары (HH:mm)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                isError = pairTimeError,
+                supportingText = {
+                    if (pairTimeError) {
+                        Text(
+                            text = "Неверный формат. Используйте HH:mm",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                },
+                trailingIcon = {
+                    IconButton(onClick = { timePickerDialog.show() }) {
+                        Icon(Icons.Default.Schedule, contentDescription = "Выбрать время")
+                    }
+                }
+            )
+
             Spacer(modifier = Modifier.height(8.dp))
 
             Button(
                 onClick = {
+                    if (pairTime.isNotEmpty() && !isValidTime(pairTime)) {
+                        pairTimeError = true
+                        return@Button
+                    }
                     viewModel.saveProfile(
                         UserProfile(
                             name = name,
                             position = position,
                             resumeUrl = resumeUrl,
-                            avatarUri = avatarUri
+                            avatarUri = avatarUri,
+                            pairTime = pairTime
                         )
                     )
+                    // Планируем уведомление если время указано
+                    if (pairTime.isNotEmpty() && isValidTime(pairTime)) {
+                        val parts = pairTime.split(":")
+                        NotificationScheduler.scheduleNotification(
+                            context = context,
+                            hour = parts[0].toInt(),
+                            minute = parts[1].toInt(),
+                            name = name
+                        )
+                    }
                     onBack()
                 },
+                enabled = !pairTimeError,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Готово")
