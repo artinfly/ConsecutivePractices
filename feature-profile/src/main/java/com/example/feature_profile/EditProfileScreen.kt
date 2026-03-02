@@ -1,4 +1,4 @@
-package com.example.consecutivepractices.ui.profile
+package com.example.feature_profile
 
 import android.Manifest
 import android.app.TimePickerDialog
@@ -28,8 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
-import com.example.consecutivepractices.data.preferences.UserProfile
-import com.example.consecutivepractices.notifications.NotificationScheduler
+import com.example.core.core.ProfilePreferences
+import com.example.core.core.UserProfile
+import com.example.core.core.profileDataStore
 import org.koin.androidx.compose.koinViewModel
 import java.io.File
 import java.util.Calendar
@@ -75,10 +76,9 @@ fun EditProfileScreen(
         }
     }
 
-    // Запрос разрешения на уведомления (Android 13+)
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { /* просто запросили */ }
+    ) { }
 
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -112,7 +112,6 @@ fun EditProfileScreen(
         }
     }
 
-    // TimePicker диалог
     val calendar = Calendar.getInstance()
     val timePickerDialog = TimePickerDialog(
         context,
@@ -125,7 +124,6 @@ fun EditProfileScreen(
         true
     )
 
-    // Валидация времени
     fun isValidTime(time: String): Boolean {
         return time.matches(Regex("^([01]\\d|2[0-3]):[0-5]\\d$"))
     }
@@ -196,7 +194,7 @@ fun EditProfileScreen(
                         model = Uri.parse(avatarUri),
                         contentDescription = "Аватар",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        contentScale = ContentScale.Crop
                     )
                 } else {
                     Icon(
@@ -238,7 +236,6 @@ fun EditProfileScreen(
                 singleLine = true
             )
 
-            // Поле времени пары
             OutlinedTextField(
                 value = pairTime,
                 onValueChange = {
@@ -281,7 +278,6 @@ fun EditProfileScreen(
                             pairTime = pairTime
                         )
                     )
-                    // Планируем уведомление если время указано
                     if (pairTime.isNotEmpty() && isValidTime(pairTime)) {
                         val parts = pairTime.split(":")
                         NotificationScheduler.scheduleNotification(

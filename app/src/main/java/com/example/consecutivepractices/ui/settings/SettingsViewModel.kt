@@ -2,7 +2,7 @@ package com.example.consecutivepractices.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.consecutivepractices.data.preferences.SearchPreferences
+import com.example.core.core.SearchPreferences
 import com.example.consecutivepractices.domain.cache.FilterBadgeCache
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch

@@ -12,7 +12,7 @@ import org.koin.androidx.compose.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    onApply: (String) -> Unit,
+    onApply: (String, String, String) -> Unit,
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val savedQuery by viewModel.searchQuery.collectAsState()
@@ -81,7 +81,7 @@ fun SettingsScreen(
             Button(
                 onClick = {
                     viewModel.saveSettings(query, type, year)
-                    onApply(query)
+                    onApply(query, type, year)
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {

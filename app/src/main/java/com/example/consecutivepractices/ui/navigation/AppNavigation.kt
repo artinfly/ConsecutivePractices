@@ -16,8 +16,8 @@ import com.example.consecutivepractices.ui.favorites.FavoritesScreen
 import com.example.consecutivepractices.ui.films.FilmDetailScreen
 import com.example.consecutivepractices.ui.films.FilmsListScreen
 import com.example.consecutivepractices.ui.films.FilmsViewModel
-import com.example.consecutivepractices.ui.profile.EditProfileScreen
-import com.example.consecutivepractices.ui.profile.ProfileScreen
+import com.example.feature_profile.ProfileScreen
+import com.example.feature_profile.EditProfileScreen
 import com.example.consecutivepractices.ui.settings.SettingsScreen
 import org.koin.androidx.compose.koinViewModel
 
@@ -119,8 +119,8 @@ fun AppNavigation() {
 
             composable(BottomNavItem.Settings.route) {
                 SettingsScreen(
-                    onApply = { query ->
-                        filmsViewModel.searchFilms(query)
+                    onApply = { query, type, year ->
+                        filmsViewModel.searchFilms(query, type, year)
                         filmsViewModel.updateBadge()
                         navController.navigate(BottomNavItem.Films.route) {
                             popUpTo(navController.graph.findStartDestination().id) {

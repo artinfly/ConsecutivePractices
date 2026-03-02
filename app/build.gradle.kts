@@ -76,4 +76,6 @@ dependencies {
     implementation("io.insert-koin:koin-androidx-compose:3.5.6")
     // Coil для отображения картинок
     implementation("io.coil-kt:coil-compose:2.6.0")
+    implementation(project(":core"))
+    implementation(project(":feature-profile"))
 }

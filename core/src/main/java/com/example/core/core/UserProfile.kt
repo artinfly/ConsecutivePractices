@@ -1,4 +1,4 @@
-package com.example.consecutivepractices.data.preferences
+package com.example.core.core
 
 data class UserProfile(
     val name: String = "",

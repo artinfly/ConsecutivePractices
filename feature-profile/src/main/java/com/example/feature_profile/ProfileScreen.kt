@@ -1,4 +1,4 @@
-package com.example.consecutivepractices.ui.profile
+package com.example.feature_profile
 
 import android.content.Context
 import android.content.Intent
@@ -19,6 +19,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.core.core.ProfilePreferences
+import com.example.core.core.UserProfile
+import com.example.core.core.profileDataStore
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,7 +53,6 @@ fun ProfileScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Аватарка
             Box(
                 modifier = Modifier
                     .size(120.dp)
@@ -75,14 +77,12 @@ fun ProfileScreen(
                 }
             }
 
-            // Имя
             Text(
                 text = profile.name.ifEmpty { "Имя не указано" },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
 
-            // Должность
             if (profile.position.isNotEmpty()) {
                 Text(
                     text = profile.position,
@@ -93,7 +93,6 @@ fun ProfileScreen(
 
             HorizontalDivider()
 
-            // Кнопка резюме
             if (profile.resumeUrl.isNotEmpty()) {
                 Button(
                     onClick = { openResume(context, profile.resumeUrl) },

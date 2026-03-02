@@ -1,9 +1,10 @@
-package com.example.consecutivepractices.ui.profile
+package com.example.feature_profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.consecutivepractices.data.preferences.ProfilePreferences
-import com.example.consecutivepractices.data.preferences.UserProfile
+import com.example.core.core.ProfilePreferences
+import com.example.core.core.UserProfile
+import com.example.core.core.profileDataStore
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn

@@ -1,4 +1,4 @@
-package com.example.consecutivepractices.data.preferences
+package com.example.core.core
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
@@ -16,7 +16,7 @@ class ProfilePreferences(private val context: Context) {
         val KEY_PAIR_TIME = stringPreferencesKey("profile_pair_time")
     }
 
-    val userProfile: Flow<UserProfile> = context.dataStore.data.map { prefs ->
+    val userProfile: Flow<UserProfile> = context.profileDataStore.data.map { prefs ->
         UserProfile(
             name = prefs[KEY_NAME] ?: "",
             position = prefs[KEY_POSITION] ?: "",
@@ -27,7 +27,7 @@ class ProfilePreferences(private val context: Context) {
     }
 
     suspend fun saveProfile(profile: UserProfile) {
-        context.dataStore.edit { prefs ->
+        context.profileDataStore.edit { prefs ->
             prefs[KEY_NAME] = profile.name
             prefs[KEY_POSITION] = profile.position
             prefs[KEY_RESUME_URL] = profile.resumeUrl

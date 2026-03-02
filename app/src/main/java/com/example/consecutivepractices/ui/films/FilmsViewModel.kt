@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.consecutivepractices.data.database.FavoriteFilmDao
 import com.example.consecutivepractices.data.database.FavoriteFilmEntity
-import com.example.consecutivepractices.data.preferences.SearchPreferences
 import com.example.consecutivepractices.domain.cache.FilterBadgeCache
 import com.example.consecutivepractices.domain.model.Film
 import com.example.consecutivepractices.domain.model.FilmShort
@@ -45,16 +44,16 @@ class FilmsViewModel(
     val showBadge: StateFlow<Boolean> = _showBadge
 
     init {
-        searchFilms("Batman")
+        searchFilms("Batman", "movie", "")
         _showBadge.value = filterBadgeCache.getHasActiveFilters()
     }
 
-    fun searchFilms(query: String) {
+    fun searchFilms(query: String, type: String = "movie", year: String = "") {
         _searchQuery.value = query
         _filmsState.value = FilmsUiState.Loading
         viewModelScope.launch {
             try {
-                val films = searchFilmsUseCase(query)
+                val films = searchFilmsUseCase(query, type, year)
                 _filmsState.value = FilmsUiState.Success(films)
             } catch (e: Exception) {
                 _filmsState.value = FilmsUiState.Error(e.message ?: "Неизвестная ошибка")

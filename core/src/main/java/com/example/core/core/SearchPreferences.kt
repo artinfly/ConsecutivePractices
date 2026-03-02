@@ -1,4 +1,4 @@
-package com.example.consecutivepractices.data.preferences
+package com.example.core.core
 
 import android.content.Context
 import androidx.datastore.core.DataStore

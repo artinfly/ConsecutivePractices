@@ -12,6 +12,7 @@ interface OmdbApi {
     suspend fun searchFilms(
         @Query("s") query: String,
         @Query("type") type: String = "movie",
+        @Query("y") year: String = "",
         @Query("apikey") apiKey: String = API_KEY
     ): FilmSearchResponseDto
 
